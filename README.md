@@ -1,2 +1,35 @@
-# structural-bioinformatics-utilities
-Sanitized, AI-assisted adaptations of generic figure-formatting code from structural bioinformatics workflows. No sequences, structures, research data, results, or project-specific settings.
+# Structural bioinformatics utilities
+
+**Carla Octaviano Azevedo**
+
+Sanitized, AI-assisted adaptations of generic figure-formatting code from structural bioinformatics workflows, plus an independent synthetic example.
+
+## Demonstration: NAT class visualization
+
+![Synthetic NAT classes](synthetic_nat_classes.png)
+
+The generic NAT class labels illustrate a categorical bar chart. All counts are arbitrary fictional values, not observations or predicted assignments. The chart demonstrates reusable axis styling and figure export.
+
+```sh
+python -m pip install matplotlib
+python example.py
+```
+
+Run from the repository root. The script saves the chart above.
+
+## Data privacy
+
+No sequences, structures, research data, results, assignments, original project documentation or project-specific settings are included.
+
+## Demonstration: public protein structure with illustrative annotations
+
+![Public calmodulin 3D backbone preview](public_structure_preview.png)
+
+A public, calcium-free calmodulin structure from *Xenopus laevis*, [PDB 1CFD](https://www.rcsb.org/structure/1CFD), DOI: [10.2210/pdb1cfd/pdb](https://doi.org/10.2210/pdb1cfd/pdb). The two lobes and linker are colored in illustrative residue ranges; Ala1 and sites 35 and 110 are marked as hypothetical Nt-Ac and variant callouts. **No acetylation or substitution has been modeled or inferred.** The image is a Python Cα-trace preview; `demo_structure.pml` provides an independent PyMOL cartoon rendering workflow.
+
+```sh
+python structure_preview.py
+pymol -cq demo_structure.pml
+```
+
+`1cfd.pdb` is the original publicly deposited coordinate file, not research data from this portfolio. The PyMOL workflow was executed locally; a licensed PyMOL installation or open-source distribution is needed to render its own unrestricted output.
