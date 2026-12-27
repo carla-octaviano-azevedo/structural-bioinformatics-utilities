@@ -4,18 +4,22 @@
 
 Sanitized, AI-assisted adaptations of generic figure-formatting code from structural bioinformatics workflows, plus an independent synthetic example.
 
-## Demonstration: NAT class visualization
+## Demonstration: N-terminal acetylation profiles
 
-![Synthetic NAT classes](synthetic_nat_classes.png)
+![Fictional NAT-compatible classes and motif distributions](synthetic_nat_classes.png)
 
-The generic NAT class labels illustrate a categorical bar chart. All counts are arbitrary fictional values, not observations or predicted assignments. The chart demonstrates reusable axis styling and figure export.
+This multipanel illustration recreates a scientific figure layout: a 100% stacked chart of NAT-compatible categories (A), and four coordinated panels of illustrative N-terminal motifs (B). Bar labels show fictional counts. Both panels are computed from a single toy CSV; percentages reconcile with the underlying counts.
+
+- `synthetic_nat_motifs.csv` — entirely invented examples, unrelated to research.
+- `example.py` — reproducible plotting script using the generic axis styling helper.
+- Colors distinguish **illustrative** classes; these are not experimentally validated NAT-substrate assignments.
 
 ```sh
 python -m pip install matplotlib
 python example.py
 ```
 
-Run from the repository root. The script saves the chart above.
+Run from the repository root. The script writes the figure above.
 
 ## Data privacy
 
