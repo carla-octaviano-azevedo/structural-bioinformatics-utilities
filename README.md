@@ -21,19 +21,25 @@ python example.py
 
 Run from the repository root. The script writes the figure above.
 
-## Data privacy
+## Demonstration: comparative structural visualization
 
-No sequences, structures, research data, results, assignments, original project documentation or project-specific settings are included.
+![Eight public-protein visualization panels](public_structure_8panels.png)
 
-## Demonstration: public protein structure with illustrative annotations
+This visualization follows a consistent 2 × 4 scientific figure layout: cartoon-like views (A–D) and approximate molecular-surface views (E–H). Each column uses the **same public structure**, calcium-free calmodulin from *Xenopus laevis*, [PDB 1CFD](https://www.rcsb.org/structure/1CFD), with independent hypothetical annotations. The gray shades denote the N- and C-terminal residue-index halves for orientation, not predicted domains. Green indicates a hypothetical Nt-Ac callout at the resolved first residue (Ala1) and magenta denotes arbitrary hypothetical substitution sites. No acetylation, sequence substitution, model, or biological assignment was generated.
 
-![Public calmodulin 3D backbone preview](public_structure_preview.png)
-
-A public, calcium-free calmodulin structure from *Xenopus laevis*, [PDB 1CFD](https://www.rcsb.org/structure/1CFD), DOI: [10.2210/pdb1cfd/pdb](https://doi.org/10.2210/pdb1cfd/pdb). The two lobes and linker are colored in illustrative residue ranges; Ala1 and sites 35 and 110 are marked as hypothetical Nt-Ac and variant callouts. **No acetylation or substitution has been modeled or inferred.** The image is a Python Cα-trace preview; `demo_structure.pml` provides an independent PyMOL cartoon rendering workflow.
+The preview is rendered in Python, using the public coordinates and a visual heavy-atom envelope approximation (not a computed solvent-accessible surface). The separate PyMOL script renders the corresponding eight cartoon and surface views individually.
 
 ```sh
-python structure_preview.py
-pymol -cq demo_structure.pml
+python -m pip install numpy scipy scikit-image matplotlib
+python public_structure_panels.py
+pymol -cq public_structure_panels.pml
 ```
 
-`1cfd.pdb` is the original publicly deposited coordinate file, not research data from this portfolio. The PyMOL workflow was executed locally; a licensed PyMOL installation or open-source distribution is needed to render its own unrestricted output.
+The two workflows were tested locally. PyMOL output requires a properly licensed or open-source installation. The published eight-panel figure is the independent Python rendering.
+
+**Public reference:** Kuboniwa, H. et al. (1995). Solution structure of calcium-free calmodulin. *Nature Structural Biology*, 2, 768–776. [DOI: 10.1038/nsb0995-768](https://doi.org/10.1038/nsb0995-768). The original public coordinate file is included as `1cfd.pdb` ([PDB DOI](https://doi.org/10.2210/pdb1cfd/pdb)).
+
+## Data privacy
+
+No private sequences, structures, research data, results, assignments, original project documentation or project-specific settings are included. The only structural coordinates are from the publicly deposited 1CFD structure. The NAT example uses entirely fictional counts and class assignments.
+
