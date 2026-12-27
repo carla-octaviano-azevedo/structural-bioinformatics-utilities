@@ -23,11 +23,17 @@ Run from the repository root. The script writes the figure above.
 
 ## Demonstration: comparative structural visualization
 
-![Eight public-protein visualization panels](public_structure_8panels.png)
+![Eight-panel human GAPDH structure illustration](public_structure_8panels.png)
 
-This visualization follows a consistent 2 × 4 scientific figure layout: cartoon-like views (A–D) and approximate molecular-surface views (E–H). Each column uses the **same public structure**, calcium-free calmodulin from *Xenopus laevis*, [PDB 1CFD](https://www.rcsb.org/structure/1CFD), with independent hypothetical annotations. The gray shades denote the N- and C-terminal residue-index halves for orientation, not predicted domains. Green indicates a hypothetical Nt-Ac callout at the resolved first residue (Ala1) and magenta denotes arbitrary hypothetical substitution sites. No acetylation, sequence substitution, model, or biological assignment was generated.
+The same **public experimental human wild-type GAPDH** structure, [PDB 8G17](https://www.rcsb.org/structure/8G17), chain A, is used throughout this scientific figure layout: cartoon-like views (A–D) and approximate molecular-surface views (E–H). The two gray shades distinguish the NAD-binding (residues 1–150 and 317–335) and catalytic domains (151–316), following [White et al., 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4340419/).
 
-The preview is rendered in Python, using the public coordinates and a visual heavy-atom envelope approximation (not a computed solvent-accessible surface). The separate PyMOL script renders the corresponding eight cartoon and surface views individually.
+- **Yellow:** documented catalytic residues Cys152 and His179 ([UniProt P04406](https://www.uniprot.org/uniprotkb/P04406)).
+- **Green:** a hypothetical Nt-Ac callout at Gly2, the first resolved residue in 8G17.
+- **Magenta:** arbitrary hypothetical substitution-site callouts.
+
+The examples do not model or infer acetylation, sequence substitutions or structural differences. Catalytic annotations and domain definitions are from public references; all other callouts are illustrative.
+
+The preview is rendered in Python using public coordinates and a visual heavy-atom envelope approximation (not a calculated solvent-accessible surface). The separate PyMOL script renders eight analogous individual cartoon and surface views.
 
 ```sh
 python -m pip install numpy scipy scikit-image matplotlib
@@ -35,11 +41,10 @@ python public_structure_panels.py
 pymol -cq public_structure_panels.pml
 ```
 
-The two workflows were tested locally. PyMOL output requires a properly licensed or open-source installation. The published eight-panel figure is the independent Python rendering.
+Both workflows were executed locally. A properly licensed or open-source PyMOL installation is required for its output; the published composite is the independent Python rendering.
 
-**Public reference:** Kuboniwa, H. et al. (1995). Solution structure of calcium-free calmodulin. *Nature Structural Biology*, 2, 768–776. [DOI: 10.1038/nsb0995-768](https://doi.org/10.1038/nsb0995-768). The original public coordinate file is included as `1cfd.pdb` ([PDB DOI](https://doi.org/10.2210/pdb1cfd/pdb)).
+**Public structure reference:** Choi, W. et al. (2023). Efficient tagging of endogenous proteins in human cell lines for structural studies by single-particle cryo-EM. *PNAS*, 120, e2302471120. [Article DOI](https://doi.org/10.1073/pnas.2302471120) · [PDB 8G17 DOI](https://doi.org/10.2210/pdb8g17/pdb). The publicly deposited coordinate file, `8g17.pdb`, is included for reproducibility.
 
 ## Data privacy
 
-No private sequences, structures, research data, results, assignments, original project documentation or project-specific settings are included. The only structural coordinates are from the publicly deposited 1CFD structure. The NAT example uses entirely fictional counts and class assignments.
-
+No private sequences, structures, research data, results, assignments, original project documentation or project-specific settings are included. All coordinate files are from public PDB entries; the NAT example uses entirely fictional counts and class assignments.

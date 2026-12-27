@@ -1,8 +1,9 @@
 """Render identical public structure with invented display markers only.
 
-This is not a molecular analysis or a modeled variant. PDB 1CFD is the
-public calcium-free calmodulin structure from Xenopus laevis (Kuboniwa et
-al., Nature Structural Biology 1995, DOI 10.1038/nsb0995-768).
+This illustration uses human wild-type GAPDH, PDB 8G17, chain A.
+Choi et al., PNAS 2023, DOI 10.1073/pnas.2302471120. Cys152 and His179
+are public catalytic annotations in UniProt P04406. The Nt-Ac and
+variant-site callouts are hypothetical; no molecular change is modeled.
 The surface is a visual van der Waals envelope approximation.
 """
 import os
@@ -18,13 +19,15 @@ from matplotlib.collections import PolyCollection
 from matplotlib.patches import Patch
 
 HERE = Path(__file__).resolve().parent
-PDB = HERE / "1cfd.pdb"
+PDB = HERE / "8g17.pdb"
 OUT = HERE / "public_structure_8panels.png"
 # Public template residue identifiers: arbitrary, display only, no biological meaning.
-MARKERS = ((True, (126, 77, 54)), (False, (148, 58)),
-           (True, (140, 74, 115)), (False, (99, 4, 53)))
+MARKERS = ((True, (27, 101, 262)), (False, (57, 216)),
+           (True, (68, 240, 305)), (False, (37, 124, 285)))
+CATALYTIC = (152, 179)
+NTERM = 2  # first resolved residue (Gly2), not an observed Nt-Ac assignment
 PALETTE = np.array([[0.60,0.61,0.63], [0.80,0.81,0.82], [0.02,0.60,0.33],
-                    [0.78,0.14,0.56]])
+                    [0.78,0.14,0.56], [0.98,0.72,0.02]])
 RADII = {"C":1.70,"N":1.55,"O":1.52,"S":1.80,"P":1.80}
 
 def parse_pdb(path):
@@ -32,10 +35,10 @@ def parse_pdb(path):
     for line in path.read_text().splitlines():
         if line.startswith("ENDMDL"):
             break
-        if line.startswith("HELIX"):
+        if line.startswith("HELIX") and line[19] == "A":
             for r in range(int(line[21:25]), int(line[33:37])+1):
                 secondary[r] = "H"
-        elif line.startswith("SHEET"):
+        elif line.startswith("SHEET") and line[21] == "A":
             for r in range(int(line[22:26]), int(line[33:37])+1):
                 secondary[r] = "S"
         elif line.startswith("ATOM  "):
@@ -55,17 +58,14 @@ def parse_pdb(path):
     return (np.array([a[0] for a in atoms]), np.array([a[1] for a in atoms]),
             np.array(residues), np.array([ca[r] for r in res]), res, secondary)
 
-def orient(atoms, ca):
+def orient(atoms, ca, atomres):
     centre = ca.mean(axis=0)
+    # Select a viewing direction facing the publicly annotated catalytic region.
+    z = normalise(atoms[np.isin(atomres, CATALYTIC)].mean(axis=0)-centre)
     _, _, axes = np.linalg.svd(ca-centre, full_matrices=False)
-    rot = axes.T.copy()
-    if np.linalg.det(rot) < 0:
-        rot[:,2] *= -1
-    # Viewing angle only, not a physical transformation or alignment.
-    theta = np.deg2rad(15)
-    turn = np.array([[1,0,0],[0,np.cos(theta),-np.sin(theta)],
-                           [0,np.sin(theta),np.cos(theta)]])
-    rotation = rot @ turn
+    x = normalise(axes[0] - np.dot(axes[0], z)*z)
+    y = normalise(np.cross(z, x))
+    rotation = np.column_stack([x, y, z])
     return (atoms-centre) @ rotation, (ca-centre) @ rotation
 
 def normalise(v):
@@ -157,35 +157,73 @@ def render(ax,triangles,base,normal=None):
     ax.set_aspect("equal")
     ax.axis("off")
 
+def select_visible_view(surf, face_res):
+    """Choose a camera showing real annotated surface patches, if exposed."""
+    centres = surf.mean(axis=1)
+    # Use a coarse projection of the public surface mesh (display geometry only).
+    candidates = [np.array([0.0,0.0,1.0])]
+    for i in range(60):
+        z = 1 - 2*(i+.5)/60
+        phi = i*np.pi*(3-np.sqrt(5))
+        r = np.sqrt(1-z*z)
+        candidates.append(np.array([r*np.cos(phi),r*np.sin(phi),z]))
+    wanted = np.isin(face_res,[NTERM,*CATALYTIC])
+    marker_sites = {r for _, sites in MARKERS for r in sites}
+    variant_mask = np.isin(face_res, list(marker_sites))
+    best, best_score = np.eye(3), -1
+    for z in candidates:
+        ref = np.array([1.,0.,0.]) if abs(z[0])<.9 else np.array([0.,1.,0.])
+        x = normalise(ref - ref.dot(z)*z)
+        y = normalise(np.cross(z,x))
+        rot = np.column_stack([x,y,z])
+        q = centres @ rot
+        ij = np.floor((q[:,:2]-q[:,:2].min(axis=0))/.7).astype(int)
+        nx, ny = ij.max(axis=0)+1
+        index = ij[:,0]*ny + ij[:,1]
+        depth = np.full(nx*ny,-1e9)
+        np.maximum.at(depth,index,q[:,2])
+        visible = q[:,2] >= depth[index]-.45
+        hits = [np.count_nonzero(visible & (face_res==r)) for r in CATALYTIC]
+        nt_hits=np.count_nonzero(visible & (face_res==NTERM))
+        variants=np.count_nonzero(visible & variant_mask)
+        score=8*sum(min(h,35) for h in hits)+3*min(nt_hits,35)+min(variants,100)
+        if score>best_score:
+            best,best_score=rot,score
+    print("Selected public-surface camera by visible annotation patches.")
+    return best
+
 def main():
     atoms,radii,atomres,ca,res,secondary=parse_pdb(PDB)
-    atoms,ca=orient(atoms,ca)
-    ribbon=ribbon_mesh(ca,res,secondary)
+    atoms,ca=orient(atoms,ca,atomres)
     surf,norm=surface_mesh(atoms,radii)
     closest=cKDTree(atoms).query(surf.mean(axis=1))[1]
     face_res=atomres[closest]
+    camera=select_visible_view(surf,face_res)
+    atoms, ca, surf, norm = atoms@camera, ca@camera, surf@camera, norm@camera
+    ribbon=ribbon_mesh(ca,res,secondary)
     ribbon_res=res[cKDTree(ca).query(ribbon.mean(axis=1))[1]]
-    ribbon_base=PALETTE[(ribbon_res>74).astype(int)]
-    surface_base=PALETTE[(face_res>74).astype(int)]
-    # Residue 1 is the resolved N-terminal Ala; its first heavy atom is N.
-    nt_atom=atoms[atomres==1][0]
+    ribbon_base=PALETTE[((ribbon_res>=151)&(ribbon_res<=316)).astype(int)]
+    surface_base=PALETTE[((face_res>=151)&(face_res<=316)).astype(int)]
+    # The first resolved N-terminal residue is Gly2.
+    nt_atom=atoms[atomres==NTERM][0]
+    catalytic_centre={r:atoms[atomres==r][atoms[atomres==r][:,2].argmax()] for r in CATALYTIC}
     # A single projection and public structure are shared by all panels.
     xlim=(atoms[:,0].min()-3,atoms[:,0].max()+3)
     ylim=(atoms[:,1].min()-3,atoms[:,1].max()+3)
     fig, axes=plt.subplots(2,4,figsize=(13,6.2))
-    fig.subplots_adjust(left=.065,right=.99,top=.84,bottom=.19,wspace=.035,hspace=.09)
+    fig.subplots_adjust(left=.065,right=.99,top=.84,bottom=.22,wspace=.035,hspace=.09)
     for j,(show_nt,variant_sites) in enumerate(MARKERS):
         ax=axes[0,j]
         parts=[ribbon]; colours=[ribbon_base]
-        annotations=[(r,3) for r in variant_sites]
-        if show_nt: annotations.append((1,2))
+        annotations=[(r,3) for r in variant_sites]+[(r,4) for r in CATALYTIC]
+        if show_nt: annotations.append((NTERM,2))
         for r,k in annotations:
             fragment=atoms[atomres==r]
             if len(fragment)==0:
                 continue
             # Mark an existing public atom furthest toward the viewing direction.
-            centre=nt_atom if r==1 else fragment[fragment[:,2].argmax()]
-            sphere=sphere_mesh(centre)
+            centre=nt_atom if r==NTERM else fragment[fragment[:,2].argmax()]
+            sphere=sphere_mesh(centre, radius=1.35 if k==4 else 1.1)
             parts.append(sphere); colours.append(np.tile(PALETTE[k],(len(sphere),1)))
         render(ax,np.concatenate(parts),np.concatenate(colours))
         surf_colours=surface_base.copy()
@@ -198,21 +236,26 @@ def main():
             axes[i,j].text(.005,.98,chr(ord("A")+i*4+j),transform=axes[i,j].transAxes,
                            ha="left",va="top",fontsize=14,fontweight="bold")
         if show_nt:
-            ax.annotate("Ala1", xy=nt_atom[:2], xytext=(8,-13), textcoords="offset points",
+            ax.annotate("Gly2", xy=nt_atom[:2], xytext=(-24,-19), textcoords="offset points",
                         fontsize=8,color="#078A50",fontweight="bold",
                         arrowprops={"arrowstyle":"-","color":"#078A50","lw":0.9})
+        if j == 0:
+            for r, offset, name in [(152, (20,-10), "Cys152"), (179, (20,13), "His179")]:
+                ax.annotate(name, xy=catalytic_centre[r][:2], xytext=offset,
+                            textcoords="offset points", fontsize=8, color="#856000",
+                            fontweight="bold", arrowprops={"arrowstyle":"-","color":"#856000","lw":0.9})
         axes[1,j].text(.5,-.09,f"Example {j+1}",transform=axes[1,j].transAxes,
                        ha="center",va="top",fontsize=13,fontweight="bold",color="#36434A")
     fig.text(.025,.685,"Cartoon-like trace",rotation=90,ha="center",va="center",fontsize=11,color="#53616A")
     fig.text(.025,.355,"Surface preview",rotation=90,ha="center",va="center",fontsize=11,color="#53616A")
-    fig.suptitle("Public structure visualization | PDB 1CFD",fontsize=20,fontweight="bold",y=.965)
-    fig.text(.5,.875,"Identical public template in every panel • hypothetical Nt-Ac and variant-site callouts",
+    fig.suptitle("Human GAPDH | public PDB 8G17",fontsize=20,fontweight="bold",y=.965)
+    fig.text(.5,.875,"Identical public chain A in every panel • documented catalytic residues; hypothetical other callouts",
              ha="center",fontsize=11,color="#53616A")
     fig.legend(handles=[Patch(facecolor=PALETTE[i],label=label) for i,label in enumerate(
-        ["N-terminal half","C-terminal half","Hypothetical Nt-Ac (Ala1)","Hypothetical variant site"])],
-        ncol=4,loc="lower center",bbox_to_anchor=(.5,.095),frameon=True,
+        ["NAD-binding domain","Catalytic domain","Hypothetical Nt-Ac (Gly2)","Hypothetical variant site","Catalytic residues (Cys152, His179)"])],
+        ncol=3,loc="lower center",bbox_to_anchor=(.5,.075),frameon=True,
         fontsize=10,columnspacing=2)
-    fig.text(.5,.048,"Display annotations only. No acetylation or substitutions modeled; no research results or modification assignments.",
+    fig.text(.5,.035,"Catalytic residues: UniProt P04406. No acetylation or substitutions modeled; no private research data.",
              fontsize=9,ha="center",color="#53616A")
     fig.savefig(OUT,dpi=200,facecolor="white")
     plt.close(fig)
